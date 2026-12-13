@@ -13,26 +13,58 @@
 - 保持と削除の設計（写し・履歴層・処理待ちの列・圧縮）：[`docs/RETENTION.ja.md`](docs/RETENTION.ja.md)
 - チャットの世代交代（継承書の様式と手順）：[`docs/HANDOVER.ja.md`](docs/HANDOVER.ja.md)
 
+## はじめに ― 読む順番
+
+初めての方は、次の順番で読むと迷いません。
+
+1. **まず全体像をつかむ**：この README を読み終えます（5分ほど）。
+2. **仕組みを知る**：[`docs/GUIDE.ja.md`](docs/GUIDE.ja.md) を読みます。
+   できること・できないことが、平易な言葉で書いてあります。
+3. **毎日どう回るかを知る**：[`docs/OPERATIONS.ja.md`](docs/OPERATIONS.ja.md)
+   を読みます。導入したあとの日々の動きが分かります。
+4. **決まりを正確に知る**：必要になった箇所だけ、正式仕様
+   （[`docs/specs/`](docs/specs/)）を当たります。最初から全部を
+   読む必要はありません。
+
+困ったときは、ガイドの「よくある落とし穴」（日本語ガイド第11節）
+を先に確認してください。大抵の「動かない」は、故障ではなく
+設計どおりの停止です。
+
 ## なぜ「記録」として残すのか
 
-AIは要約を繰り返すため、詳細な長期記憶を持つことがそもそも苦手です。この仕組みは、詳細を要約で圧縮せず「記録」として図書館に保持し、常時抱えるのは目録だけにすることで、その欠点をカバーします。トークン（AIが文章を読む量の単位）の消費も、記憶のすべてを常に文脈に抱える方式より少なくなります。ただし留保が2つあります。トークンの節約量に実測値はなく、言えるのは構造による桁の違いまでです。また、カバーできるのは取り込まれたものだけで、記録に残っていないものはたどることができません（弱点は保持の仕方ではなく、取り込み漏れの側にあります）。詳しくは日本語ガイドの第4節をご覧ください。
+AIは要約を繰り返すため、詳細な長期記憶を持つことがそもそも苦手です。この仕組みは、詳細を要約で圧縮せず「記録」として図書館に保持し、常時抱えるのは目録だけにすることで、その欠点をカバーします。トークン（AIが文章を読む量の単位）の消費も、記憶のすべてを常に文脈に抱える方式より少なくなります。ただし留保が2つあります。トークンの節約量に実測値はなく、言えるのは構造による桁の違いまでです。また、カバーできるのは取り込まれたものだけで、記録に残っていないものはたどることができません（弱点は保持の仕方ではなく、取り込み漏れの側にあります）。詳しくは日本語ガイドの第5節をご覧ください。
 
 ## まず試す
 
-Python 3.11 以上（標準ライブラリのみ）で動きます。
+用意するものは Python 3.11 以上だけです（標準ライブラリのみで
+動きます）。次の順に進めてください。
 
-```bash
-# サンプルの質問で司書を試す（承認済みの定型質問 → 該当レコードを返す）
-python3 src/librarian/librarian_cli.py consult --request 'プロジェクトの進め方ガイドはどこ'
+1. **司書に質問してみます。**
 
-# テストを実行する
-cd src/library/phase1/tests && python3 -m unittest discover -s . -p 'test_*.py'
-cd src/library/phase2 && python3 run_phase2.py
-cd src/librarian && python3 -m unittest discover -s tests -p 'test_*.py'
-cd src/window/tests && python3 -m unittest test_window
-cd src/window/tests && python3 test_window_extension.py
-cd src/checkpoint/tests && python3 run_tests.py && python3 run_tests_v18.py
-```
+   ```bash
+   python3 src/librarian/librarian_cli.py consult --request 'プロジェクトの進め方ガイドはどこ'
+   ```
+
+   これは承認済みのサンプル質問です。サンプルのレコードが
+   「FOUND（見つかった）」と返れば、司書・索引・規則が連携して
+   動いている証拠です。
+
+2. **テストを実行します。** すべて通れば、部品が壊れていない
+   ことの確認になります。
+
+   ```bash
+   cd src/library/phase1/tests && python3 -m unittest discover -s . -p 'test_*.py'
+   cd src/library/phase2 && python3 run_phase2.py
+   cd src/librarian && python3 -m unittest discover -s tests -p 'test_*.py'
+   cd src/window/tests && python3 -m unittest test_window
+   cd src/window/tests && python3 test_window_extension.py
+   cd src/checkpoint/tests && python3 run_tests.py && python3 run_tests_v18.py
+   ```
+
+3. **次に読むもの**：仕組みの詳しい説明はガイド
+   （[`docs/GUIDE.ja.md`](docs/GUIDE.ja.md)）へ、日々の回し方は
+   運用方法（[`docs/OPERATIONS.ja.md`](docs/OPERATIONS.ja.md)）へ
+   進んでください。
 
 同梱のサンプルデータ（`samples/`）はすべて架空のものです。
 
@@ -71,26 +103,58 @@ For the full explanation — what it can and cannot do, where it is useful, adop
 - Retention and deletion design (copies, the history layer, the processing queue, compression): [`docs/RETENTION.en.md`](docs/RETENTION.en.md)
 - Chat generation handover (the inheritance document's format and procedure): [`docs/HANDOVER.en.md`](docs/HANDOVER.en.md)
 
+## Start here — reading order
+
+If this is your first visit, read in this order and you will not get lost:
+
+1. **Get the whole picture**: finish this README (about five minutes).
+2. **Learn the mechanism**: read [`docs/GUIDE.en.md`](docs/GUIDE.en.md).
+   What it can and cannot do is written there in plain words.
+3. **See how it runs day to day**: read
+   [`docs/OPERATIONS.en.md`](docs/OPERATIONS.en.md). It shows what
+   daily operation looks like after adoption.
+4. **Check the exact rules**: consult the formal specifications
+   ([`docs/specs/`](docs/specs/)) only for the parts you need.
+   There is no need to read them all up front.
+
+When something seems wrong, check "Common pitfalls" (section 11 of
+the English guide) first. Most "it doesn't work" cases are not
+faults — they are the system stopping exactly as designed.
+
 ## Why keep records at all?
 
 AI systems are poor at holding detailed long-term memory: they hand summaries forward, and each summary drops more detail. This system covers that drawback by keeping the detail itself as records in the library, while holding only the catalog at all times — so token consumption (a token is the unit in which an AI measures the text it reads) stays lower than with the approach of keeping all memory in context from the start. Two caveats apply. There is no measured value for the token savings; only an order-of-magnitude difference arising from the structure can be claimed. And only what was ingested can be covered — anything never recorded cannot be traced later (the weak point is ingestion gaps, not storage). See "Long-term memory, held as records" in section 5 of the English guide for the full discussion.
 
 ## Quick start
 
-Requires Python 3.11+ (standard library only).
+You need only Python 3.11+ (standard library only). Go in order:
 
-```bash
-# Try the librarian with an approved sample question (Japanese: "Where is the project guide?")
-python3 src/librarian/librarian_cli.py consult --request 'プロジェクトの進め方ガイドはどこ'
+1. **Ask the librarian a question.**
 
-# Run the tests
-cd src/library/phase1/tests && python3 -m unittest discover -s . -p 'test_*.py'
-cd src/library/phase2 && python3 run_phase2.py
-cd src/librarian && python3 -m unittest discover -s tests -p 'test_*.py'
-cd src/window/tests && python3 -m unittest test_window
-cd src/window/tests && python3 test_window_extension.py
-cd src/checkpoint/tests && python3 run_tests.py && python3 run_tests_v18.py
-```
+   ```bash
+   python3 src/librarian/librarian_cli.py consult --request 'プロジェクトの進め方ガイドはどこ'
+   ```
+
+   This is an approved sample question (Japanese: "Where is the
+   project guide?"). If the sample record comes back as FOUND,
+   the librarian, the index, and the rules are working together.
+
+2. **Run the tests.** If they all pass, the parts are intact.
+
+   ```bash
+   cd src/library/phase1/tests && python3 -m unittest discover -s . -p 'test_*.py'
+   cd src/library/phase2 && python3 run_phase2.py
+   cd src/librarian && python3 -m unittest discover -s tests -p 'test_*.py'
+   cd src/window/tests && python3 -m unittest test_window
+   cd src/window/tests && python3 test_window_extension.py
+   cd src/checkpoint/tests && python3 run_tests.py && python3 run_tests_v18.py
+   ```
+
+3. **Read next**: the guide
+   ([`docs/GUIDE.en.md`](docs/GUIDE.en.md)) for the mechanism in
+   detail, and operations
+   ([`docs/OPERATIONS.en.md`](docs/OPERATIONS.en.md)) for how it
+   runs day to day.
 
 All bundled sample data (in `samples/`) is invented.
 

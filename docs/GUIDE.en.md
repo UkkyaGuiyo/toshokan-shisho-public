@@ -2,6 +2,25 @@
 
 This guide explains, in detail and in plain words, a personal library system made of two named parts — the **Library** (storage) and the **Librarian** (retrieval) — what it can do, what it cannot do, where it is useful, and how to adopt it. Every technical term is defined in plain words where it first appears. The Japanese version is in `GUIDE.ja.md`.
 
+### What you can do with this document
+
+Reading this document tells you:
+
+- The whole picture — the three components and the core ideas
+  (section 1)
+- What the technical terms mean (the glossary in section 2 —
+  when a word is unfamiliar, come back here first)
+- What the system can and cannot do (sections 3 and 4)
+- How to adopt it in your own environment (section 7 — proceed
+  from Stage 0, in order)
+- Where to check when something seems wrong (section 11,
+  "Common pitfalls")
+
+**The first thing to try** is Stage 0 of section 7: a single
+sample question takes you as far as confirming the mechanism
+runs. You do not need to read everything before starting —
+finish Stage 0 first, and read the rest when you need it.
+
 ---
 
 ## 1. What this system is
@@ -168,7 +187,19 @@ Files:
 
 Proceed in order. Do not start the next stage until the previous stage's checks pass.
 
+How to pace yourself:
+
+- Stage 0 alone takes about 30 minutes. Finish that first.
+- Stage 1 onwards is where your own materials come in; there
+  is no need to finish everything in one day.
+- Each stage ends with a check. Passing the check is the signal
+  to move on. If a check does not pass, do not push ahead —
+  look at section 11, "Common pitfalls", first.
+
 ### Stage 0 — Run the samples (30 minutes)
+
+This stage is just for getting a feel for it. Your own
+materials do not come in yet.
 
 1. Python 3.11+ is the only requirement (standard library only).
 2. Run the test suites (section 10) and confirm all pass.
@@ -249,6 +280,11 @@ All fixtures are synthetic. The suites include tests that deliberately break for
 ---
 
 ## 11. Common pitfalls
+
+If, during adoption or operation, something feels like "it
+doesn't work" or "it refused", check this section before
+calling it a fault. Stopping when something is unknown
+(Fail Closed) is this system's normal behaviour.
 
 - **Reading an adapter refusal as a bug.** If the crawler's state files are broken, the adapter refuses and the Librarian answers UNAVAILABLE. That is the designed self-declaration of an infrastructure anomaly. Check the state files.
 - **Hand-editing the catalog.** Catalog and store files are written through the issuance path with journals and anchors. Hand edits break hash chains and verification.

@@ -7,6 +7,25 @@ how deadlines are watched, the retention and deletion rules,
 and where judgment sits. It is written plainly, so a reader
 can follow what daily operation would look like.
 
+### What you can do with this document
+
+Reading this document shows you what each day looks like after
+adoption:
+
+- How the clerks (the small programs doing the periodic work)
+  are driven (section 1)
+- The order in which a save flows (section 2)
+- How deadline watching flows, from detection to notification
+  (section 3)
+- The placement of things that accumulate (retention), and the
+  rules of deletion (sections 4 and 5)
+- The split of "who decides what" (section 6)
+
+The mechanism itself is explained in the guide
+(`docs/GUIDE.en.md`), and the exact rules are in the formal
+specifications (`docs/specs/`). This document is for following
+the daily motion that comes after those two.
+
 ## 1. The drive chain — no clerk has its own timer
 
 Periodic work (patrols, detection) is done by small programs
@@ -31,17 +50,19 @@ Every save and revision goes through the librarian's window.
 There is no route in normal operation that rewrites the
 catalog directly.
 
-- **Request**: the caller prepares the judgment — what the
-  record is, how it is classified, what it rests on — and hands
-  it to the window.
-- **Execution**: the window measures the source, validates the
-  shape, issues the identifier, and writes the catalog, as one
-  transaction.
-- **Result collation**: the result comes back with a generation
-  number and a hash (a fingerprint of the content), so it can
-  later be collated — which catalog this result belongs to.
-  Resubmitting the same request is idempotent: sending it twice
-  has the effect of once.
+A save proceeds in this order:
+
+1. **Prepare the request**: the caller prepares the judgment —
+   what the record is, how it is classified, what it rests on —
+   and hands it to the window.
+2. **The window executes**: the window measures the source,
+   validates the shape, issues the identifier, and writes the
+   catalog, as one transaction.
+3. **Receive the result and collate it**: the result comes back
+   with a generation number and a hash (a fingerprint of the
+   content), so it can later be collated — which catalog this
+   result belongs to. Resubmitting the same request is
+   idempotent: sending it twice has the effect of once.
 
 If a run stops midway, the window is **Fail Closed**: it does
 not proceed in an unknown state. All new executions stay
@@ -64,6 +85,14 @@ roles:
   from a stale copy or a remembered summary.
 - **Notification is from the librarian side to the operator**:
   the stages that arrived that day are reported together, once.
+
+Seen as one day's flow, it looks like this:
+
+1. The checkpoint crawler finds the stages whose time has come.
+2. The librarian side checks the item's current state in the
+   library's **current** record.
+3. The stages that arrived that day are reported to the
+   operator, together, once.
 
 For an item still unfinished after its deadline (overdue):
 even if it was notified in advance, it is notified **once more,
@@ -122,3 +151,19 @@ Because of this split, adding more clerks never produces a
 state where nobody knows who decided something. Only the
 mechanical parts run automatically; what must be decided
 stays where the deciding belongs.
+
+## 7. Where to check when something seems wrong
+
+- **A notification did not arrive**: notification is
+  best-effort (section 3), and a missing one is not proof that
+  no deadline exists. Check for deadlines in the library's
+  current record.
+- **A save is stuck and nothing moves**: when a transaction
+  has stopped midway, the window stops all new executions for
+  safety (section 2). Recovery on an officer's decision comes
+  first; there is no route that proceeds on "probably fine".
+- **You cannot tell what has been decided**: the daily motion
+  is in this document, the mechanism in the guide, and the
+  exact rules in the formal specifications (`docs/specs/`).
+  Anything in none of them has not been decided yet. Do not
+  fill it in by guessing.
