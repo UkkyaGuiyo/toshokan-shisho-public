@@ -1,0 +1,124 @@
+# Operations — how this library runs, day to day
+
+This document describes, separately from the mechanism itself
+(the guide and the formal specifications), how the library is
+run day to day: how its workers are driven, how saves flow,
+how deadlines are watched, the retention and deletion rules,
+and where judgment sits. It is written plainly, so a reader
+can follow what daily operation would look like.
+
+## 1. The drive chain — no clerk has its own timer
+
+Periodic work (patrols, detection) is done by small programs
+called clerks. They are driven in one fixed way:
+
+- **The heartbeat**: a single mechanism that only emits a time
+  signal (a pulse) at a fixed interval. It does no work itself.
+- **The clerk manager**: on each pulse, it checks whether any
+  clerk's scheduled time has come, and starts that clerk.
+- **The clerks**: one per job — the catalog crawler (watching
+  for differences between the catalog and the originals), the
+  checkpoint crawler (watching for the arrival of deadline
+  stages), and so on.
+
+No clerk has its own timer. Keeping the drive in one chain
+avoids the same job running twice, or a job stopping with
+nobody noticing.
+
+## 2. The write window — one path for every save
+
+Every save and revision goes through the librarian's window.
+There is no route in normal operation that rewrites the
+catalog directly.
+
+- **Request**: the caller prepares the judgment — what the
+  record is, how it is classified, what it rests on — and hands
+  it to the window.
+- **Execution**: the window measures the source, validates the
+  shape, issues the identifier, and writes the catalog, as one
+  transaction.
+- **Result collation**: the result comes back with a generation
+  number and a hash (a fingerprint of the content), so it can
+  later be collated — which catalog this result belongs to.
+  Resubmitting the same request is idempotent: sending it twice
+  has the effect of once.
+
+If a run stops midway, the window is **Fail Closed**: it does
+not proceed in an unknown state. All new executions stay
+stopped until recovery on an officer's decision. Nothing moves
+forward on "probably fine".
+
+## 3. Checkpoint operation — detection, judgment, notification
+
+Dated items are registered as checkpoints: stages chained back
+from the deadline (pre-stages → … → the deadline). The number
+of stages differs per item. Daily operation splits into three
+roles:
+
+- **Detection is the clerk's**: the checkpoint crawler detects
+  a stage's arrival (its notification time has come) and hands
+  it to the librarian side. The clerk never notifies the
+  operator directly.
+- **Confirmation is the librarian side's**: before notifying,
+  it checks the library's **current** record. It never notifies
+  from a stale copy or a remembered summary.
+- **Notification is from the librarian side to the operator**:
+  the stages that arrived that day are reported together, once.
+
+For an item still unfinished after its deadline (overdue):
+even if it was notified in advance, it is notified **once more,
+afresh**, after the deadline passes — with the date of the
+earlier notification included. The rule assumes forgetting,
+rather than assuming "we told them once, so they remember".
+
+Notification is best-effort: it can be delayed, duplicated, or
+lost. A missing notification is not proof that no deadline
+exists.
+
+## 4. Retention — latest copies only, reports as a queue
+
+For things that accumulate, the placement is decided in
+advance. The design skeleton for retention and deletion is in
+`docs/RETENTION.en.md`:
+
+- **Full copies: latest only.** Whole-catalog copies and other
+  full snapshots of a moment are kept as the single latest one;
+  older ones are not kept.
+- **Detection reports are a processing queue.** A crawler's
+  detection report is not a "record" to be stored; it is a
+  queue of work: detect → register → once every listed item is
+  confirmed registered, that report's job is done.
+- **Cold compression has a two-stage criterion.** Compressing
+  a record (a reversible transform that reduces its size)
+  happens only when **both** hold: (1) more than a year has
+  passed since it was stored, and (2) it has not been touched
+  in the last month. One condition alone is not enough. A
+  record whose "touched" status cannot be determined is not
+  compressed.
+
+## 5. Deletion — only on the operator's explicit instruction
+
+- Deletion happens only when the operator has explicitly
+  instructed it. The mechanism never deletes a record on its
+  own judgment.
+- When something is deleted, only **the fact of the deletion**
+  is kept; the content is not.
+- A deleted record's identifier is **never reused**. No later
+  record will ever carry the same identifier.
+
+## 6. Where judgment sits — clerks do the mechanical work
+
+The split of roles is consistent throughout:
+
+- **The clerks' work** is only detection, fetching, syncing,
+  and notification — work whose shape is fixed and can be done
+  mechanically, repeated quietly.
+- **Judgment** — what to register, what to delete, whether to
+  allow an exception, how to recover a stopped transaction —
+  stays with the operator and the librarian side. A clerk
+  never brings judgment of its own.
+
+Because of this split, adding more clerks never produces a
+state where nobody knows who decided something. Only the
+mechanical parts run automatically; what must be decided
+stays where the deciding belongs.

@@ -16,6 +16,9 @@ tests are `src/window/tests/`.
 > use is `window/0.1`, a **provisional** placeholder — the formal
 > version number has not been assigned (numbering deferred at
 > design-review), and `0.1` is not the adopted formal number.
+> Requests that carry a checkpoint block (section 7) must use the
+> provisional `window/0.2`; `window/0.1` remains in use for
+> requests without one, and `0.2` is likewise provisional.
 
 ## 1. Shape of the split
 
@@ -50,8 +53,9 @@ Operations: `ingest_stored` (new stored record), `revise_stored`
 (revision of a stored record, guarded by the expected revision),
 `result_query` (the result of another request, as a window
 operation). Record and catalog queries are pinned to a generation:
-a continuation against a stale generation answers `STALE` instead
-of silently reading a newer catalog.
+a continuation against a generation the window cannot verify
+against its publication history answers `UNAVAILABLE` instead of
+silently reading a newer catalog.
 
 ## 3. The transaction
 
@@ -127,6 +131,18 @@ than being omitted or null. The actor must be the operator
 identity pinned by the installation (a module constant in
 `window_contract.py`; the bundled value is the generic `operator`).
 
+A checkpoint registration adds one optional block inside
+`judgment` (section 7):
+
+```json
+"checkpoint": {
+  "role": "deadline",
+  "role_rule_id": "LIB-ROLE-CKPT-DEADLINE-001",
+  "taxonomy_version": "lib-tax-v1-checkpoint",
+  "object": { "…": "the checkpoint object of the field contract" }
+}
+```
+
 ## 6. What the window does not do
 
 - It does not judge content: classification, canonicality, and
@@ -136,3 +152,42 @@ identity pinned by the installation (a module constant in
   rewrite history.
 - It does not watch, notify, or schedule. Watching the catalog for
   change is a separate clerk's work; the window only writes.
+
+## 7. Checkpoint registration (the extension)
+
+The window also registers checkpoint records — the dated items of
+the catalog (see `docs/specs/checkpoint_field_contract.md`). The
+extension adds exactly one optional block to the request's
+`judgment`:
+
+- The block is present **if and only if** the request's
+  `record_kind` is `checkpoint`; a block on any other kind, or a
+  checkpoint kind without the block, is rejected.
+- The block carries `role`, `role_rule_id`, `taxonomy_version`,
+  and `object` (the checkpoint object of the field contract).
+- `taxonomy_version` must name an **issued** taxonomy version. The
+  issued versions travel with the code, in the registry file
+  `src/window/checkpoint_taxonomy_registry.json`, which lists, for
+  each issued version, the record-kind rule and the role-to-rule
+  correspondence. A version not listed there is refused, including
+  design-input names and unissued future versions; how a version
+  comes to be issued is described in
+  `docs/specs/taxonomy_successor_issuance.md`. If the registry
+  itself cannot be read, the failure is the window's environment,
+  not the request's.
+- Both classification axes of the stored record (`record_kind` and
+  `checkpoint_role`) carry the same issued taxonomy version as the
+  request's block.
+- A record's own id does not exist at request time. Where the
+  checkpoint object refers to the record itself, the request
+  writes the placeholder `"@self"` — at exactly the five
+  self-reference positions the field contract defines — and the
+  window substitutes the issued record id at issuance. `"@self"`
+  is a request-side notation only; it is never stored.
+- A gate judgment's `judge` must be one of the judge names pinned
+  by the installation (module constants in `window_contract.py`;
+  the bundled values are the generic `operator` and `reviewer`,
+  matching the catalog schema's judge enumeration).
+
+Everything else — the lifecycle, the transaction, the production
+guard, recovery — is the window's ordinary discipline, unchanged.

@@ -10,6 +10,7 @@ import window_executor
 """
 library_cli.py - CLI entrance for the library registrations common window.
 
+Production build, extended with checkpoint registration.
 The target store must be designated explicitly: --store and
 --designated-store are both required and must resolve to the same
 real path, otherwise the executor refuses with PRODUCTION_GUARD.

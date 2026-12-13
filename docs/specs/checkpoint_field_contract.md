@@ -40,7 +40,7 @@ typed absence (null where the type admits it), never a missing key.
 | field | type | meaning |
 |---|---|---|
 | `chain_id` | non-blank string | Identity of the chain this record belongs to. Records of one chain share it; it is never reused for a different chain. |
-| `chain_root_record_id` | non-blank string | The record id of the chain's root (the goal). Held by every record of the chain, the root included. |
+| `chain_root_record_id` | non-blank string | The record id of the chain's root record. Held by every record of the chain, the root included. |
 | `due_at` | datetime or null | The deadline of the record (for `schedule`, the moment it occurs). Null only where the role table allows. |
 | `planned_at` | datetime or null | The planned moment of the event itself (for `goal`, the target moment), when it is distinct from the deadline. |
 | `lead_days` | integer ≥ 0 or null | How many days before `due_at` the stage's notification window opens. Held per record; the notification side never rewrites it. |
@@ -149,3 +149,31 @@ counters (`notify_version`, `overdue_version`,
 `conditions_version`) are bumped by the write path under this
 order, each under its own rule (section 2); no reader — patrol,
 query, or report — ever bumps them.
+
+## 8. Consistency with the window extension
+
+Checkpoint records are registered through the common window's
+checkpoint extension (see `docs/specs/write_window_spec.md`,
+section 7). The registration path and this contract agree as
+follows; nothing here changes the field types, the requiredness,
+or the validation above.
+
+- **The root is the chain's root record.** Section 2's
+  `chain_root_record_id` names the chain's root record. The root
+  is usually the goal; the chain form also admits a chain rooted
+  at a deadline (a single hard deadline with its pre-stages), so
+  the contract speaks of the root record, not of the goal alone.
+- **The `"@self"` placeholder is request-side only.** At request
+  time the record's own id does not exist yet. The request writes
+  `"@self"` at exactly the positions where the stored record will
+  carry its own record id — `chain_id`,
+  `chain_root_record_id`, `successor_record_id`,
+  `gate.start_trigger.predecessor_record_id`, and
+  `gate.conditions[].subject_record_id`, five positions in total,
+  matching the self-reference positions this contract defines.
+  The window substitutes the issued record id at issuance;
+  `"@self"` never appears in a stored record.
+- **One issued taxonomy version on both axes.** The stored
+  record's `record_kind` axis and `checkpoint_role` axis carry
+  the same issued taxonomy version as the request's checkpoint
+  block.

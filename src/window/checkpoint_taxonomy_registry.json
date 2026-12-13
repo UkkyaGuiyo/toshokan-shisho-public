@@ -1,0 +1,31 @@
+{
+ "comment": "Issued-taxonomy registry for checkpoint registration through the common window. Each entry names one issued taxonomy version usable for checkpoint records, the record_kind node and its classification rule, and the checkpoint_role node -> rule correspondence, exactly as issued. A version not listed here is not accepted for checkpoint registration, including design-input names and unissued future versions. Extending this file is the issuance-side act of making a future issued version usable; the window never accepts a version merely because it is a non-empty string. The successor version (lib-tax-v1-checkpoint-rev2) was issued at checkpoint production placement: the pre_stage discrimination wording of the first version was revised (the chain-root parenthetical removed; the condition is a work stage that is not the chain root); role/rule correspondence is unchanged, and the first version's entry is retained.",
+ "versions": {
+  "lib-tax-v1-checkpoint": {
+   "checkpoint_role": {
+    "deadline": "LIB-ROLE-CKPT-DEADLINE-001",
+    "gate": "LIB-ROLE-CKPT-GATE-001",
+    "goal": "LIB-ROLE-CKPT-GOAL-001",
+    "pre_stage": "LIB-ROLE-CKPT-PRESTAGE-001",
+    "schedule": "LIB-ROLE-CKPT-SCHEDULE-001"
+   },
+   "record_kind": {
+    "node_id": "checkpoint",
+    "rule_id": "LIB-KIND-CHECKPOINT-001"
+   }
+  },
+  "lib-tax-v1-checkpoint-rev2": {
+   "checkpoint_role": {
+    "deadline": "LIB-ROLE-CKPT-DEADLINE-001",
+    "gate": "LIB-ROLE-CKPT-GATE-001",
+    "goal": "LIB-ROLE-CKPT-GOAL-001",
+    "pre_stage": "LIB-ROLE-CKPT-PRESTAGE-001",
+    "schedule": "LIB-ROLE-CKPT-SCHEDULE-001"
+   },
+   "record_kind": {
+    "node_id": "checkpoint",
+    "rule_id": "LIB-KIND-CHECKPOINT-001"
+   }
+  }
+ }
+}

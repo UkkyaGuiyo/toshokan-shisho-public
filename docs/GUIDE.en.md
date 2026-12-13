@@ -62,7 +62,7 @@ All three are **deterministic programs**: the same input always produces the sam
 - **Generational backup and restore verification.** The storage layer keeps generational backups, and startup verification detects residue from an interrupted restore and reports it instead of mistaking it for data (`restore_check.py`).
 - **Partial records.** Parts of a large item (line ranges, heading anchors, time ranges, message ranges) can be registered as child records, pinned to the parent's version.
 - **The common write window.** Every registration and revision goes through the common window (`src/window/`). The caller prepares the request and its judgment (classification, canonicality, grounds); the window executes the catalog-changing transaction. Resubmission is idempotent, commits are pinned to a generation, and an interrupted run resumes only through recovery on an officer's decision file. The specification is `docs/specs/write_window_spec.md`.
-- **Checkpoints.** Dated commitments can be held as records of the catalog itself, as checkpoints — stages chained back from a deadline (catalog schema 4.0-g1, the `checkpoint` field; the five roles are goal, deadline, schedule, pre-stage, and gate). The field contract is `docs/specs/checkpoint_field_contract.md`.
+- **Checkpoints.** Dated commitments can be held as records of the catalog itself, as checkpoints — stages chained back from a deadline (catalog schema 4.0-g1, the `checkpoint` field; the five roles are goal, deadline, schedule, pre-stage, and gate). The field contract is `docs/specs/checkpoint_field_contract.md`. Registration goes through the window's checkpoint extension (requests carrying a checkpoint block use the provisional `window/0.2`), and the checkpoint crawler (`src/checkpoint/`) watches for each stage's arrival and reports it.
 
 ### 3.2 The Librarian (arrival layer)
 
@@ -91,7 +91,7 @@ All three are **deterministic programs**: the same input always produces the sam
 - **No external backup is included.** This package contains no functionality that copies the library to an external service (no periodic backup to a hosting service). The storage layer's generational backup is a local mechanism inside the store directory only. Where backups live and how they are scheduled is each operator's own design decision.
 - **No network access.** The engine and CLI work offline against local files. Collecting catalogs from external services is the operator's separate responsibility.
 - **No natural-language understanding.** Question phrases are matched literally against metadata terms and approved seed rules. Paraphrase handling and semantic search are out of scope (a similarity-based "suspicion" layer is a separate design and is not included in this package).
-- **No checkpoint patrol or notification.** For checkpoints, this package includes the field format and its validation (schema 4.0-g1 and the field contract), but not the patrol/notification implementation that watches for a stage's arrival and reports it.
+- **Checkpoint patrol and notification are best-effort.** The checkpoint crawler (`src/checkpoint/`) is included: it detects a stage's arrival and delivers the day's bundle to the operator's main channel. The guarantee level is best-effort — delivery can be delayed, duplicated, or lost without automatic detection or resend. A missing notification is not proof that no deadline exists.
 
 ---
 
@@ -157,6 +157,7 @@ Files:
 | `src/library/phase2/` | Stored ingest, path validation, pending queue, quarantine registry, restore-residue check |
 | `src/librarian/` | The consultation engine, relations, catalog adapter, CLI, index verifier |
 | `src/window/` | The common write window (the single write path for registrations and revisions) |
+| `src/checkpoint/` | The checkpoint crawler (stage-arrival detection and notification) |
 | `src/crawler/` | The catalog crawler |
 | `samples/` | Synthetic sample data (index, rules are in `src/librarian/rules_v1.json`, relations, 2.0 and 4.0 catalogs) |
 | `docs/specs/` | The formal specifications |
@@ -240,6 +241,8 @@ Adopting this design (per item: the tie-breaking rule, the graded display, the N
 | Storage layer phase 2 | `cd src/library/phase2 && python3 run_phase2.py` | all suites OK (105 tests) |
 | Librarian | `cd src/librarian && python3 -m unittest discover -s tests -p 'test_*.py'` | all pass (21 tests) |
 | Common window | `cd src/window/tests && python3 -m unittest test_window` | all pass (13 tests) |
+| Common window (checkpoint extension) | `cd src/window/tests && python3 test_window_extension.py` | all pass (40 checks) |
+| Checkpoint crawler | `cd src/checkpoint/tests && python3 run_tests.py && python3 run_tests_v18.py` | all pass (43 + 13 tests) |
 
 All fixtures are synthetic. The suites include tests that deliberately break formats, kill processes mid-commit, and restore from old generations, verifying the Fail Closed behaviour.
 

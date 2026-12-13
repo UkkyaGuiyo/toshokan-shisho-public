@@ -3,7 +3,8 @@
 This page states, in one place and for outside readers, why this
 record foundation (the "library") was built, what it aims at,
 where it stands, and what it has actually delivered. The
-mechanism itself is explained in `docs/GUIDE.en.md`.
+mechanism itself is explained in `docs/GUIDE.en.md`, and the
+shape of daily operation in `docs/OPERATIONS.en.md`.
 
 ## Purpose
 
@@ -35,9 +36,12 @@ same form.
   registration goes through it.
 - Access control (the per-record reference-permission
   classification) is deployed on the production catalog.
-- Checkpoints — stages chained back from a deadline — are built
-  into the catalog schema (4.0-g1); their registration path is
-  under construction.
+- Checkpoints — stages chained back from a deadline — are placed
+  in production as an extension of the window and are in
+  operation. Dated items are registered as checkpoints, and the
+  checkpoint crawler watches for each stage's arrival and
+  reports it. The separate store that previously held the dated
+  items has been migrated into checkpoints and closed.
 
 ## Effects
 
@@ -54,3 +58,6 @@ saved.
   discipline; quality no longer differs by route.
 - Dated items have begun to gather in one place, giving a
   foundation for surveying deadlines at a glance.
+- As a stage's arrival approaches, the crawler reports it, so a
+  deadline is structurally unlikely to be first noticed on the
+  day itself.

@@ -110,16 +110,6 @@ class WindowTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix="window_test_"))
-        cls.store = cls.tmp / "store"
-        cls.store.mkdir(parents=True)
-        catalog = {
-            "schema_version": schema_v2.SCHEMA_CURRENT,
-            "snapshot_at": "2030-01-02T00:00:00+00:00",
-            "records": [],
-        }
-        (cls.store / "catalog_v2.json").write_text(
-            json.dumps(catalog, ensure_ascii=False, indent=1),
-            encoding="utf-8")
 
     @classmethod
     def tearDownClass(cls):
@@ -127,6 +117,24 @@ class WindowTests(unittest.TestCase):
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
     def setUp(self):
+        # Update 3 adaptation: each test gets a FRESH store as well as a
+        # fresh home. The extended window binds a home to the store's
+        # publication history (base-generation verification); a fresh
+        # home against a store whose generations it never witnessed
+        # fails closed by design, so the Update 2 shared-store layout
+        # no longer works. Every test here is self-contained (it
+        # ingests its own records first), so per-test stores preserve
+        # each test's intent.
+        self.store = self.tmp / ("store_" + uuid.uuid4().hex[:10])
+        self.store.mkdir(parents=True)
+        catalog = {
+            "schema_version": schema_v2.SCHEMA_CURRENT,
+            "snapshot_at": "2030-01-02T00:00:00+00:00",
+            "records": [],
+        }
+        (self.store / "catalog_v2.json").write_text(
+            json.dumps(catalog, ensure_ascii=False, indent=1),
+            encoding="utf-8")
         self.home = self.tmp / ("home_" + uuid.uuid4().hex[:10])
         self.executor = window_executor.WindowExecutor(
             self.store, CODE_DIR, [str(HERE)], self.store)
@@ -276,26 +284,32 @@ class WindowTests(unittest.TestCase):
 
     # 8. crash simulation: unresolved intent blocks; recover resumes
     def test_08_crash_and_recover(self):
+        # Update 3 adaptation: the crash is simulated through the REAL
+        # execution path (the executor raises after the core has
+        # written its genuine intent), not by hand-writing intent /
+        # INHIBIT files. The extended window verifies a resume against
+        # execution-time evidence; a hand-written intent carries no
+        # verifiable binding, so the Update 2 fabrication can no
+        # longer be resumed -- it fails closed by design. (The same
+        # real-path shape is exercised for checkpoint requests in
+        # test_window_extension.py, section 8.)
         rid = "req-" + self.uniq()
         loc = self.locator()
         res = self.core.submit(ingest_request(rid, SOURCE_A, loc))
         cand = res["candidate_id"]
-        # simulate a crash after intent: intent + inhibit + state
-        (self.home / "journal").mkdir(parents=True, exist_ok=True)
-        intent = {"candidate_id": cand, "request_id": rid,
-                  "phase": "COMMIT_UNKNOWN", "base_generation": 0,
-                  "prepared_at": "2030-01-04T00:00:00+09:00"}
-        (self.home / "journal" / "intent.json").write_text(
-            json.dumps(intent), encoding="utf-8")
-        (self.home / "INHIBIT.json").write_text(
-            json.dumps({"candidate_id": cand, "request_id": rid,
-                        "reason": "simulated crash",
-                        "since": "2030-01-04T00:00:00+09:00"}),
-            encoding="utf-8")
-        row_path = self.home / "requests" / (rid + ".json")
-        row = json.loads(row_path.read_text(encoding="utf-8"))
-        row["state"] = "RECOVERY_REQUIRED"
-        row_path.write_text(json.dumps(row), encoding="utf-8")
+        original = self.executor.execute_ingest
+
+        def boom(r):
+            raise window_executor.ExecutorError(
+                "VALIDATION_FAILED", "simulated post-intent failure (test)")
+
+        self.executor.execute_ingest = boom
+        try:
+            crashed = self.core.run(rid)
+        finally:
+            self.executor.execute_ingest = original
+        self.assertEqual(crashed["outcome"], "RECOVERY_REQUIRED")
+        self.assertTrue((self.home / "INHIBIT.json").exists())
         # a new execution is blocked
         rid2 = "req-" + self.uniq()
         self.core.submit(ingest_request(rid2, SOURCE_A, self.locator()))
@@ -326,13 +340,29 @@ class WindowTests(unittest.TestCase):
         out2 = self.core.run(rid2)
         self.assertEqual(out2["outcome"], "COMMITTED")
         self.assertEqual(out2["revision"], 2)
-        # stale expected revision
+        # stale expected revision, retry-shaped: the request carries
+        # the SAME provenance as the revise that already landed
+        # revision 2. Under the extended window's anchor rule, that
+        # state is the transaction's own commit, not a conflict: it
+        # resolves as ALREADY_INGESTED, verified on stored evidence
+        # (the landed revision's manifest provenance + body hash),
+        # instead of re-ingesting or failing.
         rid3 = "req-" + self.uniq()
         self.core.submit(revise_request(rid3, record_id, 1, SOURCE_A,
                                         loc))
         out3 = self.core.run(rid3)
-        self.assertEqual(out3["outcome"], "FAILED")
-        self.assertEqual(out3["code"], "REVISION_MISMATCH")
+        self.assertEqual(out3["outcome"], "ALREADY_INGESTED")
+        # stale expected revision, genuinely different attempt:
+        # different provenance and fresh bytes -> a real conflict.
+        source_c = self.tmp / "source_c.md"
+        source_c.write_bytes(b"# Window test C\n\nFresh bytes.\n")
+        rid3b = "req-" + self.uniq()
+        req3b = revise_request(rid3b, record_id, 1, source_c, loc)
+        req3b["judgment"]["provenance"] = "Synthetic test revision (other)."
+        self.core.submit(req3b)
+        out3b = self.core.run(rid3b)
+        self.assertEqual(out3b["outcome"], "FAILED")
+        self.assertEqual(out3b["code"], "REVISION_MISMATCH")
         # no change
         rid4 = "req-" + self.uniq()
         self.core.submit(revise_request(rid4, record_id, 2, SOURCE_B,
@@ -380,9 +410,13 @@ class WindowTests(unittest.TestCase):
         c = self.core.continue_query(
             {"record_id": out["record_id"], "generation": gen})
         self.assertEqual(c["outcome"], "FOUND")
+        # a generation beyond the verified publication history
+        # cannot be verified, so the extended core refuses it as
+        # UNAVAILABLE (typed refusal) rather than answering STALE
+        # from an unverifiable pin.
         stale = self.core.continue_query(
             {"record_id": out["record_id"], "generation": gen + 99})
-        self.assertEqual(stale["outcome"], "STALE")
+        self.assertEqual(stale["outcome"], "UNAVAILABLE")
         nf = self.core.query_record("01NOPE0000000000000000000")
         self.assertEqual(nf["outcome"], "NOT_FOUND")
 

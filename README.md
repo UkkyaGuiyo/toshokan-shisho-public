@@ -8,6 +8,10 @@
 - English guide: [`docs/GUIDE.en.md`](docs/GUIDE.en.md)
 - 正式仕様：[`docs/specs/`](docs/specs/)
 - 作った目的・ゴール・現在地・効果：[`docs/PROJECT.ja.md`](docs/PROJECT.ja.md)
+- 日々の運用の形（駆動・保存・見張り・保持・削除・判断の分担）：[`docs/OPERATIONS.ja.md`](docs/OPERATIONS.ja.md)
+- 記憶の置き分け（5つの層と振り分けの規則）：[`docs/MEMORY_LAYERS.ja.md`](docs/MEMORY_LAYERS.ja.md)
+- 保持と削除の設計（写し・履歴層・処理待ちの列・圧縮）：[`docs/RETENTION.ja.md`](docs/RETENTION.ja.md)
+- チャットの世代交代（継承書の様式と手順）：[`docs/HANDOVER.ja.md`](docs/HANDOVER.ja.md)
 
 ## なぜ「記録」として残すのか
 
@@ -26,6 +30,8 @@ cd src/library/phase1/tests && python3 -m unittest discover -s . -p 'test_*.py'
 cd src/library/phase2 && python3 run_phase2.py
 cd src/librarian && python3 -m unittest discover -s tests -p 'test_*.py'
 cd src/window/tests && python3 -m unittest test_window
+cd src/window/tests && python3 test_window_extension.py
+cd src/checkpoint/tests && python3 run_tests.py && python3 run_tests_v18.py
 ```
 
 同梱のサンプルデータ（`samples/`）はすべて架空のものです。
@@ -37,7 +43,8 @@ cd src/window/tests && python3 -m unittest test_window
 | `src/library/phase1/` | 保管層の核：識別子・版の発行、安全な読み取り、スキーマ検証（目録スキーマ 4.0-g1） |
 | `src/library/phase2/` | 収蔵の実行、分類保留キュー、隔離レジストリ、復元残留チェック |
 | `src/librarian/` | 司書エンジン、関係（LIB-L2）、目録アダプター、CLI、索引検証器 |
-| `src/window/` | 保存の共通窓口（登録・改訂の唯一の書き込み経路：契約・実行・回復） |
+| `src/window/` | 保存の共通窓口（登録・改訂の唯一の書き込み経路：契約・実行・回復。チェックポイント登録の拡張と発行済み分類の登録簿を含む） |
+| `src/checkpoint/` | チェックポイント巡回係（段階の到達の検出と通知） |
 | `src/crawler/` | 目録巡回係 |
 | `samples/` | 合成サンプルデータ（索引・関係・2.0目録・4.0目録） |
 | `docs/specs/` | 正式仕様（スキーマ定義ノート、チェックポイントのフィールド契約、共通窓口の仕様、保留キュー仕様、隔離レジストリ仕様、巡回係設計） |
@@ -59,6 +66,10 @@ For the full explanation — what it can and cannot do, where it is useful, adop
 - 日本語ガイド：[`docs/GUIDE.ja.md`](docs/GUIDE.ja.md)
 - Formal specifications: [`docs/specs/`](docs/specs/)
 - Purpose, goal, current state, effects: [`docs/PROJECT.en.md`](docs/PROJECT.en.md)
+- How it runs day to day (drive, saves, watching, retention, deletion, the split of judgment): [`docs/OPERATIONS.en.md`](docs/OPERATIONS.en.md)
+- Memory layering (the five layers and the routing rules): [`docs/MEMORY_LAYERS.en.md`](docs/MEMORY_LAYERS.en.md)
+- Retention and deletion design (copies, the history layer, the processing queue, compression): [`docs/RETENTION.en.md`](docs/RETENTION.en.md)
+- Chat generation handover (the inheritance document's format and procedure): [`docs/HANDOVER.en.md`](docs/HANDOVER.en.md)
 
 ## Why keep records at all?
 
@@ -77,6 +88,8 @@ cd src/library/phase1/tests && python3 -m unittest discover -s . -p 'test_*.py'
 cd src/library/phase2 && python3 run_phase2.py
 cd src/librarian && python3 -m unittest discover -s tests -p 'test_*.py'
 cd src/window/tests && python3 -m unittest test_window
+cd src/window/tests && python3 test_window_extension.py
+cd src/checkpoint/tests && python3 run_tests.py && python3 run_tests_v18.py
 ```
 
 All bundled sample data (in `samples/`) is invented.
@@ -88,7 +101,8 @@ All bundled sample data (in `samples/`) is invented.
 | `src/library/phase1/` | Storage core: identifier/revision issuance, safe reading, schema validation (catalog schema 4.0-g1) |
 | `src/library/phase2/` | Stored ingest, pending-classification queue, quarantine registry, restore-residue check |
 | `src/librarian/` | Consultation engine, relations (LIB-L2), catalog adapter, CLI, index verifier |
-| `src/window/` | The common write window (the single write path for registrations and revisions: contract, execution, recovery) |
+| `src/window/` | The common write window (the single write path for registrations and revisions: contract, execution, recovery; includes the checkpoint-registration extension and the issued-taxonomy registry) |
+| `src/checkpoint/` | The checkpoint crawler (stage-arrival detection and notification) |
 | `src/crawler/` | Catalog crawler |
 | `samples/` | Synthetic sample data (index, relations, 2.0 catalog, 4.0 catalog) |
 | `docs/specs/` | Formal specifications (schema notes, checkpoint field contract, write-window spec, queue spec, quarantine spec, crawler design) |

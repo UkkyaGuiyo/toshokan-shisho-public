@@ -1,0 +1,15 @@
+{
+ "id": "checkpoint-crawler-watch",
+ "description": "Watch definition for the checkpoint crawler: the day's bundled notifications are delivered to the operator's main channel.",
+ "enabled": false,
+ "poll_seconds": 86400,
+ "script": "src/checkpoint/checkpoint_crawler.py",
+ "delivery": {
+  "surface": "main"
+ },
+ "notes": [
+  "Delivery destination is the main channel. The crawler bundles the day's notifications into one payload.",
+  "The guarantee level is best-effort: the mechanism carries no delivery confirmation or duplicate elimination on the receiving side.",
+  "Registering this watch in production belongs to the placement procedure and follows the operator's explicit approval."
+ ]
+}
