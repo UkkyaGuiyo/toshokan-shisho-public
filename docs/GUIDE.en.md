@@ -178,6 +178,9 @@ Files:
 | `src/window/` | The common write window (the single write path for registrations and revisions) |
 | `src/checkpoint/` | The checkpoint crawler (stage-arrival detection and notification) |
 | `src/crawler/` | The catalog crawler |
+| `src/heartbeat.py`, `src/clerk_manager.py`, `src/registry.tsv` | The drive chain: the heartbeat, the clerk manager, the clerk registry |
+| `src/clerks/` | Generation-handover detection, triage watch (detection only), the intake base, a typical-clerk sample |
+| `tests/` | Tests for the drive chain and the clerks |
 | `samples/` | Synthetic sample data (index, rules are in `src/librarian/rules_v1.json`, relations, 2.0 and 4.0 catalogs) |
 | `docs/specs/` | The formal specifications |
 
@@ -274,6 +277,7 @@ Adopting this design (per item: the tie-breaking rule, the graded display, the N
 | Common window | `cd src/window/tests && python3 -m unittest test_window` | all pass (13 tests) |
 | Common window (checkpoint extension) | `cd src/window/tests && python3 test_window_extension.py` | all pass (40 checks) |
 | Checkpoint crawler | `cd src/checkpoint/tests && python3 run_tests.py && python3 run_tests_v18.py` | all pass (43 + 13 tests) |
+| Drive chain and clerks | `python3 -m unittest discover -s tests -p 'test_*.py'` (from the repository root) | all pass (10 tests) |
 
 All fixtures are synthetic. The suites include tests that deliberately break formats, kill processes mid-commit, and restore from old generations, verifying the Fail Closed behaviour.
 

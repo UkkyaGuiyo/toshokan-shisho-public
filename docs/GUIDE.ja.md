@@ -187,6 +187,9 @@ AIの弱点（要約の繰り返しによる詳細の喪失）を、この仕組
 | `src/window/` | 保存の共通窓口（登録・改訂の唯一の書き込み経路） |
 | `src/checkpoint/` | チェックポイント巡回係（段階の到達の検出と通知） |
 | `src/crawler/` | 目録巡回係 |
+| `src/heartbeat.py`・`src/clerk_manager.py`・`src/registry.tsv` | 駆動の鎖：鼓動、管理係、係の登録簿 |
+| `src/clerks/` | 世代交代の検出係、振り分け係（検知のみ）、受け皿の土台、係の典型形サンプル |
+| `tests/` | 駆動の鎖と係の試験 |
 | `samples/` | 合成サンプルデータ（索引、関係、2.0 目録・4.0 目録。規則は `src/librarian/rules_v1.json`） |
 | `docs/specs/` | 正式な仕様書 |
 
@@ -282,6 +285,7 @@ AIの弱点（要約の繰り返しによる詳細の喪失）を、この仕組
 | 共通窓口 | `cd src/window/tests && python3 -m unittest test_window` | すべて合格（13件） |
 | 共通窓口（チェックポイント拡張） | `cd src/window/tests && python3 test_window_extension.py` | すべて合格（40件） |
 | チェックポイント巡回係 | `cd src/checkpoint/tests && python3 run_tests.py && python3 run_tests_v18.py` | すべて合格（43件＋13件） |
+| 駆動の鎖と係 | `python3 -m unittest discover -s tests -p 'test_*.py'`（リポジトリのルートから） | すべて合格（10件） |
 
 フィクスチャはすべて合成データです。スイートには、形式をわざと壊すテスト、コミットの途中でプロセスを落とすテスト、古い世代から復元するテストが含まれ、Fail Closed の振る舞いを検証します。
 

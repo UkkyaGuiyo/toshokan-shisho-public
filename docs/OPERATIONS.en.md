@@ -44,6 +44,22 @@ No clerk has its own timer. Keeping the drive in one chain
 avoids the same job running twice, or a job stopping with
 nobody noticing.
 
+The drive chain and the clerks are included in this repository:
+
+| Part | Place | Role |
+|---|---|---|
+| Heartbeat | `src/heartbeat.py` | Only emits a time signal (a pulse) at a fixed interval; does no work itself |
+| Clerk manager | `src/clerk_manager.py` | On each pulse, reads the registry and starts the clerks whose time has come; differences between the registry and reality are reported by a flag |
+| Registry | `src/registry.tsv` | The single table of which clerk runs at what interval (the interval values are example settings) |
+| Generation-handover detection clerk | `src/clerks/generation_handover.py` | Watches chat usage and only reports when a handover line is reached (it never performs the handover). The procedure is in `docs/HANDOVER.en.md` |
+| Triage watch clerk | `src/clerks/triage_watch.py` | Only detects additions, removals, and changes of items in the resident memory file; if the role table fails its collation, it stops entirely. The layering rules are in `docs/MEMORY_LAYERS.en.md` |
+| Intake base | `src/clerks/intake_core.py` | A shared part that gathers picked-up items in one place and records state transitions |
+| Typical clerk shape | `src/clerks/example_collector.py` | A sample showing the clerk shape: detect → fetch → record → flag |
+
+The catalog crawler (`src/crawler/`) and the checkpoint
+crawler (`src/checkpoint/`) can also be registered in the
+same registry, in the same format, and driven by this chain.
+
 ## 2. The write window — one path for every save
 
 Every save and revision goes through the librarian's window.

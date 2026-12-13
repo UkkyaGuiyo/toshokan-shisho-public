@@ -59,6 +59,7 @@ AIは要約を繰り返すため、詳細な長期記憶を持つことがそも
    cd src/window/tests && python3 -m unittest test_window
    cd src/window/tests && python3 test_window_extension.py
    cd src/checkpoint/tests && python3 run_tests.py && python3 run_tests_v18.py
+   python3 -m unittest discover -s tests -p 'test_*.py'   # リポジトリのルートから
    ```
 
 3. **次に読むもの**：仕組みの詳しい説明はガイド
@@ -78,6 +79,9 @@ AIは要約を繰り返すため、詳細な長期記憶を持つことがそも
 | `src/window/` | 保存の共通窓口（登録・改訂の唯一の書き込み経路：契約・実行・回復。チェックポイント登録の拡張と発行済み分類の登録簿を含む） |
 | `src/checkpoint/` | チェックポイント巡回係（段階の到達の検出と通知） |
 | `src/crawler/` | 目録巡回係 |
+| `src/heartbeat.py`・`src/clerk_manager.py`・`src/registry.tsv` | 駆動の鎖：鼓動、管理係、係の登録簿（係は独自のタイマーを持たない） |
+| `src/clerks/` | 係の置き場：世代交代の検出係、振り分け係（検知のみ）、受け皿の土台、係の典型形サンプル |
+| `tests/` | 駆動の鎖と係の試験 |
 | `samples/` | 合成サンプルデータ（索引・関係・2.0目録・4.0目録） |
 | `docs/specs/` | 正式仕様（スキーマ定義ノート、チェックポイントのフィールド契約、共通窓口の仕様、保留キュー仕様、隔離レジストリ仕様、巡回係設計） |
 | `docs/` | ガイド（日本語・英語）、プロジェクト文書（目的・ゴール・現在地・効果） |
@@ -148,6 +152,7 @@ You need only Python 3.11+ (standard library only). Go in order:
    cd src/window/tests && python3 -m unittest test_window
    cd src/window/tests && python3 test_window_extension.py
    cd src/checkpoint/tests && python3 run_tests.py && python3 run_tests_v18.py
+   python3 -m unittest discover -s tests -p 'test_*.py'   # from the repository root
    ```
 
 3. **Read next**: the guide
@@ -168,6 +173,9 @@ All bundled sample data (in `samples/`) is invented.
 | `src/window/` | The common write window (the single write path for registrations and revisions: contract, execution, recovery; includes the checkpoint-registration extension and the issued-taxonomy registry) |
 | `src/checkpoint/` | The checkpoint crawler (stage-arrival detection and notification) |
 | `src/crawler/` | Catalog crawler |
+| `src/heartbeat.py`, `src/clerk_manager.py`, `src/registry.tsv` | The drive chain: the heartbeat, the clerk manager, and the clerk registry (no clerk has its own timer) |
+| `src/clerks/` | The clerks: generation-handover detection, triage watch (detection only), the intake base, and a typical-clerk sample |
+| `tests/` | Tests for the drive chain and the clerks |
 | `samples/` | Synthetic sample data (index, relations, 2.0 catalog, 4.0 catalog) |
 | `docs/specs/` | Formal specifications (schema notes, checkpoint field contract, write-window spec, queue spec, quarantine spec, crawler design) |
 | `docs/` | Guides (Japanese and English), project document (purpose, goal, current state, effects) |

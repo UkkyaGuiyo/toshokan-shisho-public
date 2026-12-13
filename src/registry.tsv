@@ -1,0 +1,13 @@
+# 登録簿 (registry) — 係の一元管理表
+# 書式: name <TAB> command <TAB> interval_seconds <TAB> expect
+#   name:             係の名前（一意）
+#   command:          実行コマンド（このファイルからの相対指定も可）
+#   interval_seconds: 実行間隔（秒）。管理係が実経過時間で判定する
+#   expect:           active = 稼働が通常状態 / stopped = 止まっているのが通常状態
+# 間隔の数値は設定の一例です。導入先の運用に合わせて変えてください。
+# 目録巡回係 (../crawler/) とチェックポイント巡回係 (../checkpoint/) も、
+# 同じ書式で登録できます（command には各係の起動コマンドを書きます）。
+name	command	interval_seconds	expect
+example-collector	python3 clerks/example_collector.py	3600	active
+generation-handover	python3 clerks/generation_handover.py run	1800	active
+triage-watch	python3 clerks/triage_watch.py check	600	active
